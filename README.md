@@ -2,6 +2,10 @@
 
 A small task board that lets Claude Code, Codex and Antigravity work in the same Git repository without overwriting each other. It is one Node.js file with no dependencies.
 
+![Claude gets a task, Antigravity is told to wait, and Codex has a question for the owner](docs/board.png)
+
+*Real output from the board. The step where Codex takes task 003 and asks its question is left out.*
+
 ## The problem
 
 When several AI coding agents share a folder, two of them can pick the same task, edit the same files, or commit each other's half-finished work. This board gives each agent one task and one part of the project at a time.
