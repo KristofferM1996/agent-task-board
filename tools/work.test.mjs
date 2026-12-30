@@ -59,7 +59,7 @@ test('done refuses while checks fail, then commits only its own area', async () 
   const b = board(), git = (...a) => execFileSync('git', a, { cwd: b.root, encoding: 'utf8' });
   git('init', '-q'); git('config', 'user.name', 't'); git('config', 'user.email', 't@example.com');
   fs.mkdirSync(path.join(b.root, 'v/a'), { recursive: true }); fs.mkdirSync(path.join(b.root, 'v/b'));
-  const pkg = code => fs.writeFileSync(path.join(b.root, 'v/a/package.json'), JSON.stringify({ scripts: { check: `node -e process.exit(${code})` } }));
+  const pkg = code => fs.writeFileSync(path.join(b.root, 'v/a/package.json'), JSON.stringify({ scripts: { check: `node -e "process.exit(${code})"` } }));
   fs.writeFileSync(path.join(b.root, 'v/b/unfinished.txt'), 'other agent');
   await b.go('add', 'one', '--area', 'v/a'); await b.go('next', '--agent', 'claude');
   pkg(1);
