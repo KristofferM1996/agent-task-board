@@ -1,0 +1,16 @@
+{
+  "name": "agent-task-board",
+  "version": "1.0.0",
+  "description": "A file-based task board that lets several AI coding agents share one Git repository",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "status": "node tools/work.mjs status",
+    "answer": "node tools/work.mjs answer",
+    "claude": "node tools/work.mjs run --agent claude",
+    "codex": "node tools/work.mjs run --agent codex",
+    "agy": "node tools/work.mjs run --agent agy",
+    "check": "node --test tools/work.test.mjs"
+  }
+}

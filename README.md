@@ -1,0 +1,93 @@
+# Agent Task Board
+
+A small task board that lets Claude Code, Codex and Antigravity work in the same Git repository without overwriting each other. It is one Node.js file with no dependencies.
+
+## The problem
+
+When several AI coding agents share a folder, two of them can pick the same task, edit the same files, or commit each other's half-finished work. This board gives each agent one task and one part of the project at a time.
+
+## How it works
+
+Each task is a Markdown file. The folder it is in shows its state: `todo`, `doing`, `blocked` or `done`.
+
+- **One agent per task.** Changes to the board take a lock first, so two agents cannot claim the same task.
+- **One agent per area.** Every task names the folder it may change. A task is not handed out while another agent works in an overlapping folder.
+- **Checks before done.** The nearest `check` script in a `package.json` must pass before a task can be closed.
+- **Separate commits.** Closing a task commits only its own area and the board.
+- **Questions go to the owner.** An agent that needs a decision parks the task with a question and takes another one.
+
+The areas are agreed rules, not a sandbox. The board does not stop an agent from editing files outside its area.
+
+## Try it
+
+You need Node.js 22 or newer and Git. You can try the board itself without any AI tools.
+
+```
+git clone https://github.com/KristofferM1996/agent-task-board.git
+cd agent-task-board
+node tools/work.mjs add "Validate the import file" --area src/import
+node tools/work.mjs add "Fix column names in import" --area src/import/columns
+node tools/work.mjs add "Write the user guide" --area docs --for codex
+node tools/work.mjs next --agent claude
+node tools/work.mjs next --agent agy
+```
+
+Claude gets the first task. Antigravity gets nothing, because the second task is inside the folder Claude is working in, and the third is reserved for Codex:
+
+```
+001 -> tasks/doing/001-validate-the-import-file.md
+No task is available for this agent.
+```
+
+If Codex then claims the third task and asks a question, `node tools/work.mjs status` shows:
+
+```
+NEEDS YOU
+  003  Write the user guide  [docs] for codex
+       Should the guide be in Norwegian or English? I recommend English.
+       reply: npm run answer -- 003 "your answer"
+
+IN PROGRESS (1)
+  001  Validate the import file  [src/import] by claude
+
+TO DO (1)
+  002  Fix column names in import  [src/import/columns]
+
+DONE: 0
+```
+
+Run `node tools/work.mjs` to see all commands.
+
+## Let agents work alone
+
+`npm run claude`, `npm run codex` and `npm run agy` start the matching tool on up to five tasks. The tool must be installed and signed in.
+
+**Read this first:** these commands run the agents unattended, in modes that approve many actions automatically. Use them only in a repository you trust, with work already committed. The exact flags are in `COMMANDS` in [`tools/work.mjs`](tools/work.mjs) and may change when the tools are updated.
+
+A run stops when an agent fails to finish a task. After two failed attempts, the task is parked for the owner.
+
+## A bug worth knowing about
+
+In a test with five tasks finishing at the same time, the board sometimes failed with `ENOENT`. One process listed the task files, and another moved a file before the first had read it. The board now skips a file that has moved in between.
+
+After the fix, the full test file passed 12 times, run four at a time. The failure came and went, so that is strong evidence rather than proof.
+
+## Tests
+
+```
+npm run check
+```
+
+The seven tests cover racing agents, unique task numbers, overlapping areas, questions and answers, failing checks, and simultaneous commits. GitHub Actions runs them on Windows and Linux.
+
+The tests do not start real AI agents, so the unattended mode is only tried by hand.
+
+## Limits
+
+- It works on one computer with one shared folder, not across machines.
+- Task numbers have three digits, so a board holds up to 999 tasks.
+- A lock older than 30 seconds is treated as abandoned.
+
+## Background
+
+I took this out of a private project, where Claude Code, Codex and Antigravity completed 11 tasks with it. The code was written with AI coding agents.
