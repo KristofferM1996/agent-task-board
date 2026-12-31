@@ -1,5 +1,7 @@
 # Agent Task Board
 
+[![Tests](https://github.com/KristofferM1996/agent-task-board/actions/workflows/tests.yml/badge.svg)](https://github.com/KristofferM1996/agent-task-board/actions/workflows/tests.yml)
+
 A small task board that lets Claude Code, Codex and Antigravity work in the same Git repository without overwriting each other. It is one Node.js file with no dependencies.
 
 ![Claude gets a task, Antigravity is told to wait, and Codex has a question for the owner](docs/board.png)
