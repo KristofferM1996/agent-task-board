@@ -84,7 +84,7 @@ That treated the symptom. Later the same test failed on GitHub with `Bad header`
 npm run check
 ```
 
-The seven tests cover racing agents, unique task numbers, overlapping areas, questions and answers, failing checks, and simultaneous commits. GitHub Actions runs them on Windows and Linux.
+The eight tests cover racing agents, unique task numbers, overlapping areas, questions and answers, failing checks, tasks given back during the checks, and simultaneous commits. GitHub Actions runs them on Windows and Linux.
 
 The tests do not start real AI agents, so the unattended mode is only tried by hand.
 

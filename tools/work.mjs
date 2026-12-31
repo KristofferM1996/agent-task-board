@@ -107,9 +107,9 @@ function commitNow(t, message) {
 }
 function finish(id, summary) {
   if (!summary) fail('Say in one or two sentences what was done and how it was checked');
-  const t = locked(() => find(id, 'doing'));
-  check(t);
-  locked(() => { note(t, t.agent, summary); save(t, 'done'); });
+  check(locked(() => find(id, 'doing')));
+  // The checks can take minutes, so read the task again. It may have been given back in the meantime.
+  const t = locked(() => { const t = find(id, 'doing'); note(t, t.agent, summary); return save(t, 'done'); });
   // The runner commits afterwards: Codex cannot write to .git from inside its sandbox.
   return process.env.WORK_RUNNER ? 'done, the runner will commit' : commit(t, `${t.id}: ${t.title}`);
 }

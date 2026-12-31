@@ -70,6 +70,16 @@ test('done refuses while checks fail, then commits only its own area', async () 
   assert.match(files, /v\/a\/package.json/); assert.doesNotMatch(files, /unfinished/);
 });
 
+test('a task given back while its checks run is not closed', async () => {
+  const b = board();
+  await b.go('add', 'one', '--area', 'v/a'); await b.go('next', '--agent', 'claude');
+  fs.mkdirSync(path.join(b.root, 'v/a'), { recursive: true });
+  fs.writeFileSync(path.join(b.root, 'v/a/package.json'), JSON.stringify({ scripts: { check: `node "${cli}" release 1` } }));
+  const late = await b.go('done', '1', 'x');
+  assert.ok(!late.ok); assert.match(late.out, /No task 001 in doing/);
+  assert.equal(b.files('todo').length, 1); assert.equal(b.files('doing').length + b.files('done').length, 0);
+});
+
 test('agents finishing at the same moment all get their commit', async () => {
   const b = board(), git = (...a) => execFileSync('git', a, { cwd: b.root, encoding: 'utf8' });
   git('init', '-q'); git('config', 'user.name', 't'); git('config', 'user.email', 't@example.com');
