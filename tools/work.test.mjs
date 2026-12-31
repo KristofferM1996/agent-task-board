@@ -77,7 +77,8 @@ test('agents finishing at the same moment all get their commit', async () => {
     fs.mkdirSync(path.join(b.root, `v/${i}`), { recursive: true }); fs.writeFileSync(path.join(b.root, `v/${i}/a.txt`), 'x');
     await b.go('add', `t${i}`, '--area', `v/${i}`); await b.go('next', '--agent', 'claude');
   }
-  const out = await Promise.all([1, 2, 3, 4, 5].map(i => b.go('done', String(i), 'x')));
+  // The status calls read the board while the others write to it.
+  const out = await Promise.all([1, 2, 3, 4, 5].flatMap(i => [b.go('done', String(i), 'x'), b.go('status')]));
   assert.ok(out.every(r => r.ok), out.map(r => r.out).join());
   assert.equal(git('ls-files', 'v').trim().split('\n').length, 5);
   assert.equal(git('status', '--porcelain').trim(), '');

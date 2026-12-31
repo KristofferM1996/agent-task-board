@@ -38,9 +38,8 @@ function read(state, file) {
   t.id = file.slice(0, 3); t.for ||= 'any'; t.priority = Number(t.priority) || 2; t.attempts = Number(t.attempts) || 0;
   return t;
 }
-// Another agent may move a task between listing the folder and reading the file. Then it is no longer in this state.
-const list = s => fs.readdirSync(dir(s)).filter(f => /^\d{3}-.*\.md$/.test(f)).sort()
-  .flatMap(f => { try { return [read(s, f)]; } catch (e) { if (e.code === 'ENOENT') return []; throw e; } });
+// Call this only while holding the lock. Otherwise another agent may move a file, or be halfway through writing it.
+const list = s => fs.readdirSync(dir(s)).filter(f => /^\d{3}-.*\.md$/.test(f)).sort().map(f => read(s, f));
 function save(t, state = t.state) {
   const keys = ['title', 'area', 'for', 'priority', 'attempts', 'agent', 'since'];
   const head = keys.filter(k => t[k] !== undefined && t[k] !== '').map(k => `${k}: ${t[k]}`).join('\n');
@@ -108,7 +107,7 @@ function commitNow(t, message) {
 }
 function finish(id, summary) {
   if (!summary) fail('Say in one or two sentences what was done and how it was checked');
-  const t = find(id, 'doing');
+  const t = locked(() => find(id, 'doing'));
   check(t);
   locked(() => { note(t, t.agent, summary); save(t, 'done'); });
   // The runner commits afterwards: Codex cannot write to .git from inside its sandbox.
@@ -120,10 +119,11 @@ const release = (id, why = 'released') => locked(() => { const t = find(id, 'doi
 
 function status() {
   const out = [], line = t => `  ${t.id}  ${t.title}  [${t.area}]${t.for !== 'any' ? ` for ${t.for}` : ''}`;
-  const blocked = list('blocked'), doing = list('doing'), todo = list('todo').sort((a, b) => a.priority - b.priority || a.id.localeCompare(b.id));
+  const [blocked, doing, todo, done] = locked(() => ['blocked', 'doing', 'todo', 'done'].map(list));
+  todo.sort((a, b) => a.priority - b.priority || a.id.localeCompare(b.id));
   if (blocked.length) out.push('NEEDS YOU', ...blocked.map(t => `${line(t)}\n       ${t.body.split('NEEDS OWNER: ').at(-1).trim()}\n       reply: npm run answer -- ${t.id} "your answer"`), '');
   out.push(`IN PROGRESS (${doing.length})`, ...doing.map(t => { const h = (Date.now() - Date.parse(t.since)) / 36e5; return `${line(t)} by ${t.agent}${h > 3 ? `, ${h.toFixed(0)}h old, maybe abandoned: node tools/work.mjs release ${t.id}` : ''}`; }), '');
-  out.push(`TO DO (${todo.length})`, ...todo.map(line), '', `DONE: ${list('done').length}`);
+  out.push(`TO DO (${todo.length})`, ...todo.map(line), '', `DONE: ${done.length}`);
   return out.join('\n');
 }
 
@@ -153,7 +153,7 @@ async function run(agent, o) {
     if (!t) return console.log(n === 1 ? 'No task is available for this agent.' : 'No more tasks available.');
     console.log(`\n=== ${agent} starts ${t.id}: ${t.title} (${n} of at most ${max})\n`);
     const result = await launch(agent, t, minutes);
-    const after = STATES.flatMap(list).find(x => x.id === t.id);
+    const after = locked(() => STATES.flatMap(list).find(x => x.id === t.id));
     if (after?.state === 'doing') {
       // Usually a usage limit or a crash. Stop here so a broken setup cannot burn through the board.
       if (after.attempts >= MAX_ATTEMPTS) block(t.id, `${agent} stopped ${after.attempts} times without finishing (${result}). Look at the log and decide what to change.`);

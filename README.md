@@ -74,9 +74,9 @@ A run stops when an agent fails to finish a task. After two failed attempts, the
 
 ## A bug worth knowing about
 
-In a test with five tasks finishing at the same time, the board sometimes failed with `ENOENT`. One process listed the task files, and another moved a file before the first had read it. The board now skips a file that has moved in between.
+In a test with five tasks finishing at the same time, the board sometimes failed with `ENOENT`. One process listed the task files, and another moved a file before the first had read it. My first fix was to skip files that had moved.
 
-After the fix, the full test file passed 12 times, run four at a time. The failure came and went, so that is strong evidence rather than proof.
+That treated the symptom. Later the same test failed on GitHub with `Bad header`, because one process read a file while another was halfway through writing it. The real cause was that some commands read the board without taking the lock. Now every command takes the lock before it reads.
 
 ## Tests
 
