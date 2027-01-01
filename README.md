@@ -4,6 +4,10 @@
 
 A small task board that lets Claude Code, Codex and Antigravity work in the same Git repository without overwriting each other. It is one Node.js file with no dependencies.
 
+## [See three agents share a project in your browser](https://kristofferm1996.github.io/agent-task-board/)
+
+The page runs the same `work.mjs`, with files in memory and three pretend agents. Turn the board off to see what goes wrong without it.
+
 ![Claude gets a task, Antigravity is told to wait, and Codex has a question for the owner](docs/board.png)
 
 *Real output from the board. The step where Codex takes task 003 and asks its question is left out.*
@@ -84,7 +88,9 @@ That treated the symptom. Later the same test failed on GitHub with `Bad header`
 npm run check
 ```
 
-The eight tests cover racing agents, unique task numbers, overlapping areas, questions and answers, failing checks, tasks given back during the checks, and simultaneous commits. GitHub Actions runs them on Windows and Linux.
+The eight tests of the board cover racing agents, unique task numbers, overlapping areas, questions and answers, failing checks, tasks given back during the checks, and simultaneous commits. GitHub Actions runs them on Windows and Linux.
+
+Three more tests cover the web page. One plays the whole demo twice, once with the real program in a folder and once with the page's stand-ins for files and folders, and compares every answer. `npm run demo` shows the page on your own computer.
 
 The tests do not start real AI agents, so the unattended mode is only tried by hand.
 

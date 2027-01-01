@@ -11,6 +11,7 @@
     "claude": "node tools/work.mjs run --agent claude",
     "codex": "node tools/work.mjs run --agent codex",
     "agy": "node tools/work.mjs run --agent agy",
-    "check": "node --test tools/work.test.mjs"
+    "demo": "node tools/demo.mjs",
+    "check": "node --test tools/work.test.mjs tools/demo.test.mjs"
   }
 }

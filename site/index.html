@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Task Board</title>
+<meta name="description" content="See three AI coding agents share one project without getting in each other's way, and what happens without the board.">
+<meta property="og:title" content="Agent Task Board">
+<meta property="og:description" content="Three AI agents share one project. See what happens with and without the board.">
+<meta property="og:image" content="https://kristofferm1996.github.io/agent-task-board/preview.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1>Three AI agents. One project. No collisions.</h1>
+    <p>When several AI coding agents share a project, they can pick the same task or change the same files. My task board gives each agent one task, and closes the folder to the others until it is done.</p>
+  </div>
+  <a href="https://github.com/KristofferM1996/agent-task-board">See the code on GitHub</a>
+</header>
+
+<main>
+  <div class="controls">
+    <fieldset>
+      <legend class="hidden">How the agents work</legend>
+      <label><input type="radio" name="mode" value="with" checked><span>With the board</span></label>
+      <label><input type="radio" name="mode" value="without"><span>Without it</span></label>
+    </fieldset>
+    <button id="start" class="main" disabled>Start the agents</button>
+    <button id="skip" hidden>Show the result</button>
+  </div>
+
+  <section class="plan-side" aria-labelledby="plan-title">
+    <h2 id="plan-title" class="hidden">The project</h2>
+    <div id="plan" aria-hidden="true">
+      <div class="room" data-area="app"><b>app</b>
+        <div class="room" data-area="app/board"><b>board</b><div class="room" data-area="app/board/pieces"><b>pieces</b></div></div>
+        <div class="room" data-area="app/clock"><b>clock</b></div>
+      </div>
+      <div class="room" data-area="server"><b>server</b>
+        <div class="room" data-area="server/games"><b>games</b></div>
+        <div class="room" data-area="server/login"><b>login</b></div>
+      </div>
+      <div class="room" data-area="docs"><b>docs</b></div>
+      <div id="agents"></div>
+    </div>
+    <div id="now" role="status"><p id="headline">Each room is a folder in the project.</p><p id="detail">A folder inside another folder is a room inside a room. Press Start to let the agents in.</p></div>
+    <form id="question" hidden>
+      <button name="answer" value="English, please." class="main">English</button>
+      <button name="answer" value="Norwegian, please.">Norwegian</button>
+    </form>
+  </section>
+
+  <section class="board-side" aria-labelledby="board-title">
+    <h2 id="board-title">The tasks</h2>
+    <div id="tasks"></div>
+  </section>
+
+  <section id="result" aria-live="polite" hidden>
+    <dl id="numbers"></dl>
+    <div><p id="verdict"></p><button id="other"></button></div>
+  </section>
+
+  <section id="commands" aria-labelledby="commands-title">
+    <div><h2 id="commands-title">What the agents typed</h2>
+    <p id="commands-help">These are the real commands, and the real answers from the program.</p></div>
+    <pre id="log" tabindex="0" aria-label="Commands and answers"></pre>
+  </section>
+</main>
+
+<footer>
+  <p><strong>What is real here.</strong> The board is the same file as on GitHub, <code>work.mjs</code>, running in your browser with files in memory. Every claim, refusal, question and task file comes from it. A test compares this page with the program in a terminal.</p>
+  <p><strong>What is not.</strong> The three agents are not AI here. They only wait, ask the board and report back. The project and its tasks are made up. Without the board, each agent picks an unfinished task at random and does not know what the others are doing. The page does not show Git commits.</p>
+</footer>
+
+<dialog id="file" aria-labelledby="file-name"><div><h2 id="file-name"></h2><form method="dialog"><button>Close</button></form></div><p>The task is a text file. The folder it is in shows its state.</p><pre id="file-text" tabindex="0"></pre></dialog>
+<script type="importmap">{"imports":{"node:fs":"./node/fs.js","node:path":"./node/path.js","node:url":"./node/url.js","node:child_process":"./node/child_process.js"}}</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
