@@ -108,4 +108,4 @@ I took this out of a private project, where Claude Code, Codex and Antigravity c
 - Task numbers have three digits, so a board holds up to 999 tasks.
 - A lock older than 30 seconds is treated as abandoned.
 
-The code was written with AI coding agents.
+The code was written with AI coding agents. [MIT licence](LICENSE). The fonts have [their own licence](site/fonts/LICENSE).
