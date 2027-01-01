@@ -2,7 +2,9 @@
 
 [![Tests](https://github.com/KristofferM1996/agent-task-board/actions/workflows/tests.yml/badge.svg)](https://github.com/KristofferM1996/agent-task-board/actions/workflows/tests.yml)
 
-A small task board that lets Claude Code, Codex and Antigravity work in the same Git repository without overwriting each other. It is one Node.js file with no dependencies.
+**A small task board that lets Claude Code, Codex and Antigravity work in the same Git repository without taking each other's tasks.**
+
+It is one Node.js file with no dependencies.
 
 ## [See three agents share a project in your browser](https://kristofferm1996.github.io/agent-task-board/)
 
@@ -11,6 +13,8 @@ The page runs the same `work.mjs`, with files in memory and three pretend agents
 ![Claude gets a task, Antigravity is told to wait, and Codex has a question for the owner](docs/board.png)
 
 *Real output from the board. The step where Codex takes task 003 and asks its question is left out.*
+
+`Node.js` · `JavaScript` · `Git` · `Markdown` · `GitHub Actions`
 
 ## The problem
 
@@ -94,12 +98,14 @@ Three more tests cover the web page. One plays the whole demo twice, once with t
 
 The tests do not start real AI agents, so the unattended mode is only tried by hand.
 
+## Where it comes from
+
+I took this out of a private project, where Claude Code, Codex and Antigravity completed 11 tasks with it.
+
 ## Limits
 
 - It works on one computer with one shared folder, not across machines.
 - Task numbers have three digits, so a board holds up to 999 tasks.
 - A lock older than 30 seconds is treated as abandoned.
 
-## Background
-
-I took this out of a private project, where Claude Code, Codex and Antigravity completed 11 tasks with it. The code was written with AI coding agents.
+The code was written with AI coding agents.
