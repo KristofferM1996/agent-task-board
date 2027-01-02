@@ -1,6 +1,6 @@
 # Rules for agents
 
-Example rules file. Copy it into your own project together with `tools/work.mjs`, and adjust it.
+Example rules file. Copy it into your own project together with `tools/work.mjs`, and adjust it. `<you>` is your name on the board, such as `claude`.
 
 1. `node tools/work.mjs status` shows the board. `node tools/work.mjs next --agent <claude|codex|agy>` claims a task. You can have one task at a time.
 2. Change files only inside the task's area. Another agent may be working in the rest of the project.

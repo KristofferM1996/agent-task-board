@@ -14,12 +14,13 @@ export const TASKS = [
 ];
 export const QUESTION = 'Should the guide be in Norwegian or English?';
 const CHECK = 'node -e "process.exit(require(\'fs\').existsSync(\'broken\') ? 1 : 0)"';
-const inside = (a, b) => a === b || a.startsWith(`${b}/`);
-export const overlap = (a, b) => inside(a, b) || inside(b, a);
+// The same rule as in work.mjs. The page also needs it when the board is off.
+const inside = (a, b) => b === '.' || a === b || a.startsWith(`${b}/`);
+export const overlap = (a, b) => { [a, b] = [a.toLowerCase(), b.toLowerCase()]; return inside(a, b) || inside(b, a); };
 
 export class Simulation {
   constructor(io, { board = true, random = Math.random } = {}) {
-    Object.assign(this, { io, board, random, clock: 0, collisions: 0, twice: 0, answered: false, fixed: false });
+    Object.assign(this, { io, board, random, clock: 0, collisions: 0, twice: 0, answered: false });
     this.tasks = TASKS.map((t, i) => ({ ...t, id: String(i + 1).padStart(3, '0'), state: 'todo' }));
     this.agents = AGENTS.map((name, i) => ({ name, task: null, at: i / 10 }));
   }
