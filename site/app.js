@@ -6,7 +6,7 @@ const el = (tag, props = {}, ...children) => { const e = Object.assign(document.
 const SPOTS = { app: [15, 9.5], 'app/board': [23, 34], 'app/board/pieces': [10.5, 70], 'app/clock': [47.5, 20], server: [82, 47], 'server/games': [72.5, 25], 'server/login': [90, 25], docs: [82, 84] };
 const WAIT = { claude: [10, 91.5], codex: [28, 91.5], agy: [48, 91.5] };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let runner, sim, run = 0, fast = false;
+let runner, sim, run = 0, fast = false, playing = 0, answering = false; // `playing` is the run whose loop is active
 
 const agents = Object.fromEntries(Object.entries(NAMES).map(([id, name]) => [id, $('agents').appendChild(el('div', { className: `agent ${id}`, textContent: name }))]));
 function say(headline, detail = '', bad = false) { $('headline').textContent = headline; $('detail').textContent = detail; $('now').classList.toggle('bad', bad); }
@@ -16,7 +16,12 @@ function log(args, r) {
   $('log').append(el('b', { textContent: `node tools/work.mjs ${quoted}\n` }), el('span', { textContent: `${r.out}\n\n` }));
   $('log').scrollTop = $('log').scrollHeight;
 }
-const io = () => ({ ...runner, async command(...args) { const r = await runner.command(...args); log(args, r); return r; } });
+// An earlier run that is still preparing or playing must not reach the board of the new one, so its commands never return.
+const io = id => ({ ...runner, async command(...args) {
+  const r = id === run && await runner.command(...args);
+  if (id !== run) return new Promise(() => {});
+  log(args, r); return r;
+} });
 
 function draw() {
   const busy = sim.busy();
@@ -30,16 +35,19 @@ function draw() {
     const [x, y] = a.task ? SPOTS[a.task.area] : WAIT[a.name];
     agents[a.name].style.left = `${x}%`; agents[a.name].style.top = `${y + row * 8}%`;
   }
+  const focused = document.activeElement?.dataset?.task; // the list is made again, so keep the place for people using a keyboard
   const groups = [['blocked', 'Needs you'], ['doing', 'In progress'], ['todo', 'To do'], ['done', 'Done']];
   $('tasks').replaceChildren(...groups.flatMap(([state, title]) => {
     const list = sim.tasks.filter(t => t.state === state);
     return list.length ? [el('h3', { textContent: `${title} (${list.length})` }), ...list.map(t => line(t, busy))] : [];
   }));
+  if (focused) document.querySelector(`[data-task="${focused}"]`)?.focus({ preventScroll: true });
 }
 function line(t, busy) {
   const who = t.state === 'done' ? [] : busy.filter(a => a.task === t);
   const row = el(sim.board ? 'button' : 'div', { className: `task ${who[0]?.name || ''}` },
     el('i', { textContent: t.id }), el('span', { textContent: t.title }), el('em', { textContent: who.map(a => NAMES[a.name]).join(', ') || (sim.board && t.state === 'todo' && t.for ? `Only ${NAMES[t.for]}` : '') }), el('small', { textContent: `${t.area}/` }));
+  row.dataset.task = t.id;
   if (sim.board) { row.title = 'Open the task file'; row.disabled = !runner; row.onclick = () => { const f = runner.taskFile(t.id); if (!f) return; $('file-name').textContent = f.name; $('file-text').textContent = f.text; $('file').showModal(); }; }
   return row;
 }
@@ -60,14 +68,16 @@ function tell(e) {
 
 const pause = id => new Promise(done => { const end = performance.now() + (sim.board ? 1250 : 900); (function wait() { if (fast || id !== run || performance.now() >= end) done(); else setTimeout(wait, 40); })(); });
 async function play(id) {
+  playing = id; $('skip').hidden = fast;
   for (;;) {
     const e = await sim.step();
     if (id !== run) return;
     if (!e) break;
-    draw(); tell(e); $('question').hidden = !sim.question;
+    draw(); tell(e); $('question').hidden = !sim.question || answering;
     if (!(fast && e.type === 'none')) await pause(id);
     if (id !== run) return;
   }
+  playing = 0;
   if (sim.question) { fast = false; $('skip').hidden = true; say(QUESTION, 'Everything else is done. Codex is waiting for your answer.'); return; }
   if (sim.finished) finish();
 }
@@ -84,18 +94,20 @@ function finish() {
 }
 async function prepare() {
   const board = document.querySelector('[name=mode]:checked').value === 'with', id = ++run;
-  fast = false; $('log').replaceChildren(); $('result').hidden = $('question').hidden = $('skip').hidden = true;
+  fast = answering = false; $('log').replaceChildren(); $('result').hidden = $('question').hidden = $('skip').hidden = true;
   $('start').hidden = false; $('start').disabled = true; $('start').textContent = 'Start the agents';
   $('commands').hidden = !board;
-  if (board) runner.reset();
-  const next = new Simulation(io(), { board });
-  await next.setup(); if (id !== run) return;
+  if (board) await runner.reset();
+  if (id !== run) return false;
+  const next = new Simulation(io(id), { board });
+  await next.setup(); if (id !== run) return false;
   sim = next; draw(); $('start').disabled = false;
   say('Each room is a folder in the project.', board ? 'A folder inside another folder is a room inside a room. Press Start to let the agents in.' : 'Now each agent picks an unfinished task by itself. Press Start to let them in.');
+  return true;
 }
 async function start() {
-  if (sim.finished) await prepare();
-  $('start').hidden = true; $('skip').hidden = false;
+  if (sim.finished && !await prepare()) return;
+  $('start').hidden = true;
   if (innerWidth < 901) $('plan').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
   play(run);
 }
@@ -103,15 +115,19 @@ $('start').onclick = start;
 $('skip').onclick = () => { fast = true; $('skip').hidden = true; };
 $('other').onclick = async () => {
   document.querySelector(`[value=${sim.board ? 'without' : 'with'}]`).checked = true;
-  await prepare(); if (innerWidth > 900) document.querySelector('.controls').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' }); start();
+  if (!await prepare()) return;
+  if (innerWidth > 900) document.querySelector('.controls').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' }); start();
 };
 for (const input of document.querySelectorAll('[name=mode]')) input.onchange = prepare;
 $('question').onsubmit = async e => {
   e.preventDefault(); $('question').hidden = true;
-  const waiting = sim.agents.every(a => a.at === Infinity), id = run, event = await sim.answer(e.submitter.value);
+  if (answering || !sim.question) return;
+  answering = true;
+  const id = run, event = await sim.answer(e.submitter.value);
   if (id !== run) return;
-  draw(); tell(event);
-  if (waiting) { await pause(id); if (id === run) play(id); }
+  answering = false; draw(); tell(event);
+  // The loop goes on by itself if it is still active. Only start it again when it had stopped to wait for the answer.
+  if (playing !== id) { playing = id; await pause(id); if (id === run) play(id); }
 };
 
 try { runner = await import('./run.js'); await prepare(); }

@@ -26,9 +26,10 @@ Each task is a Markdown file. The folder it is in shows its state: `todo`, `doin
 
 - **One agent per task.** Changes to the board take a lock first, so two agents cannot claim the same task. An agent has one task at a time, and only that agent or the owner can close it.
 - **One agent per area.** Every task names the folder it may change. A task is not handed out while another agent works in an overlapping folder, or while a parked task has unfinished changes there.
-- **Checks before done.** The nearest `check` script in a `package.json` must pass before a task can be closed. If there is none, the board says that nothing was checked.
+- **Checks before done.** The `check` script in the `package.json` of the area must pass before a task can be closed. If the area has none, the board runs the ones in the folders inside it and the closest one above it. If there are none at all, it says that nothing was checked.
 - **Separate commits.** Closing a task commits only its own area and the board. If the commit fails, the task stays open.
 - **Questions go to the owner.** An agent that needs a decision parks the task with a question and takes another one.
+- **Tasks in order.** A task added with `--after 001` waits until task 001 is done.
 
 The areas are agreed rules, not a sandbox. The board does not stop an agent from editing files outside its area.
 
@@ -67,10 +68,10 @@ IN PROGRESS (1)
 TO DO (1)
   002  Fix column names in import  [src/import/columns]
 
-DONE: 0
+DONE: 0 of 3 (0%)
 ```
 
-Run `node tools/work.mjs` to see all commands.
+`status` also shows priorities, repeated attempts and how long each agent has worked. Run `node tools/work.mjs` to see all commands.
 
 ## Let agents work alone
 
@@ -79,6 +80,21 @@ Run `node tools/work.mjs` to see all commands.
 **Read this first:** these commands run the agents unattended, in modes that approve many actions automatically. Use them only in a repository you trust, with work already committed. The exact flags are in `COMMANDS` in [`tools/work.mjs`](tools/work.mjs) and may change when the tools are updated.
 
 A run stops when an agent fails to finish a task or gives it back. After two failed attempts, the task is parked for the owner.
+
+Unfinished work is never committed. If the agent asks a question or stops, its changes stay in the folder, and the folder stays closed to other tasks. Ctrl+C stops the agent and gives the task back.
+
+## Other agents and checks
+
+The board knows Claude Code, Codex and Antigravity, and uses `npm run check`. You can change this in `tasks/config.json`:
+
+```json
+{
+  "check": "pytest",
+  "agents": { "claude-2": "claude", "aider": ["aider", "--message"] }
+}
+```
+
+`check` is a command that runs in the project folder instead of `npm run check`. Each agent is either one more of a kind the board knows, or a command that gets the prompt as its last argument.
 
 ## A bug worth knowing about
 
@@ -92,9 +108,9 @@ That treated the symptom. Later the same test failed on GitHub with `Bad header`
 npm run check
 ```
 
-The tests of the board cover racing agents, unique task numbers, overlapping areas, questions and answers, failing checks, failing commits, abandoned locks, and task files with mistakes. The unattended mode is tested with a pretend agent. GitHub Actions runs the tests on Windows and Linux.
+The tests of the board cover racing agents, unique task numbers, overlapping areas, questions and answers, failing checks, failing commits, abandoned locks, and task files with mistakes. The unattended mode is tested with pretend agents that follow the prompt, crash, give up or run out of time. GitHub Actions runs the tests on Windows and Linux.
 
-Three more tests cover the web page. One plays the whole demo twice, once with the real program in a folder and once with the page's stand-ins for files and folders, and compares every answer. `npm run demo` shows the page on your own computer.
+Other tests cover the web page. One plays the whole demo twice, once with the real program in a folder and once with the page's stand-ins for files and folders, and compares every answer. `npm run demo` shows the page on your own computer.
 
 The tests do not start real AI agents, so the exact flags for each tool are only tried by hand.
 
