@@ -65,11 +65,11 @@ export class Simulation {
     const task = a.task;
     if (this.board) {
       if (task.for && !this.answered) {
-        await this.io.command('block', task.id, `${QUESTION} I recommend English.`);
+        await this.io.command('block', task.id, `${QUESTION} I recommend English.`, '--agent', a.name);
         task.state = 'blocked'; a.task = null; a.at = this.clock + 0.5;
         return { type: 'question', agent: a.name, task };
       }
-      const r = await this.io.command('done', task.id, 'Finished, and tried by hand.');
+      const r = await this.io.command('done', task.id, 'Finished, and tried by hand.', '--agent', a.name);
       if (!r.ok) {
         this.io.remove('app/clock/broken'); a.at = this.clock + 2;
         return { type: 'failed', agent: a.name, task };

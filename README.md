@@ -24,10 +24,10 @@ When several AI coding agents share a folder, two of them can pick the same task
 
 Each task is a Markdown file. The folder it is in shows its state: `todo`, `doing`, `blocked` or `done`.
 
-- **One agent per task.** Changes to the board take a lock first, so two agents cannot claim the same task.
-- **One agent per area.** Every task names the folder it may change. A task is not handed out while another agent works in an overlapping folder.
-- **Checks before done.** The nearest `check` script in a `package.json` must pass before a task can be closed.
-- **Separate commits.** Closing a task commits only its own area and the board.
+- **One agent per task.** Changes to the board take a lock first, so two agents cannot claim the same task. An agent has one task at a time, and only that agent or the owner can close it.
+- **One agent per area.** Every task names the folder it may change. A task is not handed out while another agent works in an overlapping folder, or while a parked task has unfinished changes there.
+- **Checks before done.** The nearest `check` script in a `package.json` must pass before a task can be closed. If there is none, the board says that nothing was checked.
+- **Separate commits.** Closing a task commits only its own area and the board. If the commit fails, the task stays open.
 - **Questions go to the owner.** An agent that needs a decision parks the task with a question and takes another one.
 
 The areas are agreed rules, not a sandbox. The board does not stop an agent from editing files outside its area.
@@ -59,7 +59,7 @@ If Codex then claims the third task and asks a question, `node tools/work.mjs st
 NEEDS YOU
   003  Write the user guide  [docs] for codex
        Should the guide be in Norwegian or English? I recommend English.
-       reply: npm run answer -- 003 "your answer"
+       reply: node tools/work.mjs answer 003 "your answer"
 
 IN PROGRESS (1)
   001  Validate the import file  [src/import] by claude
@@ -78,7 +78,7 @@ Run `node tools/work.mjs` to see all commands.
 
 **Read this first:** these commands run the agents unattended, in modes that approve many actions automatically. Use them only in a repository you trust, with work already committed. The exact flags are in `COMMANDS` in [`tools/work.mjs`](tools/work.mjs) and may change when the tools are updated.
 
-A run stops when an agent fails to finish a task. After two failed attempts, the task is parked for the owner.
+A run stops when an agent fails to finish a task or gives it back. After two failed attempts, the task is parked for the owner.
 
 ## A bug worth knowing about
 
@@ -92,11 +92,11 @@ That treated the symptom. Later the same test failed on GitHub with `Bad header`
 npm run check
 ```
 
-The eight tests of the board cover racing agents, unique task numbers, overlapping areas, questions and answers, failing checks, tasks given back during the checks, and simultaneous commits. GitHub Actions runs them on Windows and Linux.
+The tests of the board cover racing agents, unique task numbers, overlapping areas, questions and answers, failing checks, failing commits, abandoned locks, and task files with mistakes. The unattended mode is tested with a pretend agent. GitHub Actions runs the tests on Windows and Linux.
 
 Three more tests cover the web page. One plays the whole demo twice, once with the real program in a folder and once with the page's stand-ins for files and folders, and compares every answer. `npm run demo` shows the page on your own computer.
 
-The tests do not start real AI agents, so the unattended mode is only tried by hand.
+The tests do not start real AI agents, so the exact flags for each tool are only tried by hand.
 
 ## Where it comes from
 
@@ -106,6 +106,7 @@ I took this out of a private project, where Claude Code, Codex and Antigravity c
 
 - It works on one computer with one shared folder, not across machines.
 - Task numbers have three digits, so a board holds up to 999 tasks.
-- A lock older than 30 seconds is treated as abandoned.
+- A lock is treated as abandoned after 30 seconds, if the process that took it is gone.
+- Without Git, the board cannot see unfinished changes, so the folder of a parked task is open to others.
 
 The code was written with AI coding agents. [MIT licence](LICENSE). The fonts have [their own licence](site/fonts/LICENSE).
