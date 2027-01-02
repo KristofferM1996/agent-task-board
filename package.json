@@ -12,6 +12,6 @@
     "codex": "node tools/work.mjs run --agent codex",
     "agy": "node tools/work.mjs run --agent agy",
     "demo": "node tools/demo.mjs",
-    "check": "node --test tools/work.test.mjs tools/demo.test.mjs"
+    "check": "node --test tools/work.test.mjs tools/git.test.mjs tools/run.test.mjs tools/demo.test.mjs"
   }
 }
