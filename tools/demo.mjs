@@ -12,7 +12,7 @@ function find(url) {
   // GitHub Actions copies work.mjs into the page. Here it is read where it is.
   if (name === 'work.mjs') return path.join(tools, name);
   const file = path.resolve(site, name), inside = path.relative(site, file);
-  if (name.includes('\0') || inside.startsWith('..') || path.isAbsolute(inside)) throw new Error('Outside the page');
+  if (name.includes('\0') || inside === '..' || inside.startsWith(`..${path.sep}`) || path.isAbsolute(inside)) throw new Error('Outside the page');
   return file;
 }
 const server = http.createServer((request, response) => {
